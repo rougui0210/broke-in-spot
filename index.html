@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Broke In Spot</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Leaflet carte -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+  /* ── RESET ── */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', Arial, sans-serif;
+    background: #ffffff;
+    color: #111111;
+    overflow-x: hidden;
+  }
+
+  /* ── VARIABLES ── */
+  :root {
+    --jaune: #FFD600;
+    --noir: #111111;
+    --blanc: #ffffff;
+    --gris: #F5F5F5;
+    --muted: #888888;
+    --vert: #00A550;
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── NAV ── */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    background: var(--jaune);
+    border-bottom: 2px solid var(--noir);
+    position: sticky;
+    top: 0;
+    z-index: 999;
+  }
+  .logo {
+    font-family: 'Bebas Neue', Impact, Arial, sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--noir);
+    cursor: pointer;
+    background: none;
+    border: none;
+  }
+  .nav-liens { display: flex; gap: 4px; }
+  .nav-lien {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--noir);
+    padding: 8px 10px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    opacity: 0.6;
+    border-bottom: 2px solid transparent;
+    letter-spacing: 1px;
+  }
+  .nav-lien:hover { opacity: 1; }
+  .nav-lien.actif { opacity: 1; font-weight: 700; border-bottom-color: var(--noir); }
+  .nav-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: var(--noir);
+    color: var(--jaune);
+    border: none;
+    padding: 8px 16px;
+    cursor: pointer;
+  }
+  .nav-btn:hover { background: #333; }
+
+  /* ── HERO ── */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 24px;
+    padding: 48px 24px 40px;
+    border-bottom: 2px solid var(--noir);
+    align-items: center;
+  }
+  .hero-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .point-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--vert);
+    border: 1.5px solid var(--noir);
+    animation: cligno 2s infinite;
+  }
+  @keyframes cligno { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .hero-titre {
+    font-family: 'Bebas Neue', Impact, Arial, sans-serif;
+    font-size: clamp(52px, 9vw, 78px);
+    line-height: 0.93;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .sur-jaune { background: var(--jaune); padding: 0 5px; border: 2px solid var(--noir); }
+  .sur-noir { background: var(--noir); color: var(--jaune); padding: 0 5px; border: 2px solid var(--noir); }
+  .hero-texte {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+    font-style: italic;
+    max-width: 420px;
+  }
+  .hero-texte b { color: var(--noir); font-style: normal; }
+  .hero-stats { display: flex; flex-direction: column; gap: 8px; }
+  .stat {
+    border: 2px solid var(--noir);
+    padding: 12px 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    background: var(--gris);
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', Impact, Arial, sans-serif;
+    font-size: 32px;
+    line-height: 1;
+    color: var(--noir);
+  }
+  .stat-label { font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 1px; color: var(--muted); }
+
+  /* ── BANDE CATÉGORIES ── */
+  .bande-cats {
+    background: var(--noir);
+    border-bottom: 2px solid var(--noir);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-x: auto;
+  }
+  .bande-cats::-webkit-scrollbar { display: none; }
+  .cat-nom { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 16px; letter-spacing: 2px; color: var(--jaune); white-space: nowrap; }
+  .cat-sep { width: 5px; height: 5px; border-radius: 50%; background: var(--jaune); flex-shrink: 0; }
+
+  /* ── FILTRES ── */
+  .filtres {
+    background: var(--jaune);
+    border-bottom: 2px solid var(--noir);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+  }
+  .filtres::-webkit-scrollbar { display: none; }
+  .filtre-label { font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--noir); font-weight: 700; margin-right: 4px; white-space: nowrap; }
+  .filtre-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 6px 12px;
+    border: 1.5px solid var(--noir);
+    background: transparent;
+    color: var(--noir);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .filtre-btn:hover, .filtre-btn.actif { background: var(--noir); color: var(--jaune); font-weight: 700; }
+
+  /* ── CARTES ACTIVITÉS ── */
+  .section-cartes { padding: 24px; }
+  .section-titre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .section-titre h2 { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 20px; letter-spacing: 1px; }
+  .section-titre span { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); }
+  .grille-cartes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px;
+  }
+  .carte {
+    background: var(--blanc);
+    border: 2px solid var(--noir);
+    padding: 16px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+  }
+  .carte:hover { background: var(--jaune); transform: translateY(-2px); }
+  .carte-cat { font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 8px; }
+  .carte-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 20px; line-height: 1.05; margin-bottom: 6px; }
+  .carte-lieu { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 10px; }
+  .carte-pied {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1.5px solid var(--noir);
+  }
+  .carte-prix { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 18px; }
+  .carte-prix.gratuit { color: var(--vert); }
+  .carte-distance { font-family: 'Space Mono', monospace; font-size: 9px; background: var(--jaune); color: var(--noir); padding: 3px 7px; border: 1px solid var(--noir); }
+  .carte-cta { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--noir); font-weight: 700; letter-spacing: 1px; margin-top: 7px; }
+  .badge { position: absolute; top: -1px; right: 12px; font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; padding: 4px 8px; letter-spacing: 1px; border: 1.5px solid var(--noir); border-top: none; }
+  .badge-gratuit { background: var(--vert); color: var(--blanc); }
+  .badge-nouveau { background: var(--jaune); color: var(--noir); }
+  .badge-trend { background: var(--noir); color: var(--jaune); }
+
+  /* ── BANDEAU DÉFILANT ── */
+  .bandeau {
+    background: var(--noir);
+    border-top: 2px solid var(--noir);
+    padding: 9px 0;
+    overflow: hidden;
+  }
+  .bandeau-interieur {
+    display: flex;
+    width: max-content;
+    animation: defiler 24s linear infinite;
+  }
+  @keyframes defiler { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .bandeau-texte { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 14px; letter-spacing: 3px; color: var(--jaune); padding: 0 18px; white-space: nowrap; }
+
+  /* ── MODAL ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 9999;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .overlay.ouvert { display: flex; }
+  .modal {
+    background: var(--blanc);
+    border: 2px solid var(--noir);
+    border-bottom: none;
+    width: 100%;
+    max-width: 660px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+  }
+  .modal-fermer {
+    position: sticky;
+    top: 0;
+    float: right;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    background: var(--noir);
+    color: var(--jaune);
+    border: none;
+    padding: 8px 14px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    display: block;
+    z-index: 10;
+  }
+  .modal-fermer:hover { background: #333; }
+  .modal-haut {
+    padding: 22px 22px 16px;
+    border-bottom: 2px solid var(--noir);
+    clear: both;
+  }
+  .modal-badges { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .modal-badge { font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; padding: 4px 10px; letter-spacing: 1px; border: 1.5px solid var(--noir); }
+  .modal-cat { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; }
+  .modal-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 32px; line-height: 0.98; letter-spacing: 1px; margin-bottom: 10px; }
+  .modal-meta { display: flex; gap: 14px; flex-wrap: wrap; }
+  .modal-meta-item { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); }
+  .modal-meta-item strong { color: var(--noir); }
+  .modal-corps { padding: 20px 22px; }
+  .modal-desc {
+    font-size: 14px;
+    line-height: 1.78;
+    margin-bottom: 18px;
+    border-left: 4px solid var(--jaune);
+    padding-left: 14px;
+    font-style: italic;
+    color: #333;
+  }
+  .modal-infos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .modal-info { background: var(--gris); border: 1.5px solid var(--noir); padding: 12px; }
+  .modal-info-label { font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 4px; }
+  .modal-info-val { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 18px; }
+  .modal-info-val.gratuit { color: var(--vert); }
+  .modal-reserver {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--noir);
+    border: 2px solid var(--noir);
+    padding: 18px 20px;
+    text-decoration: none;
+    cursor: pointer;
+    margin-bottom: 10px;
+    gap: 12px;
+    transition: all 0.15s;
+  }
+  .modal-reserver:hover { background: #333; }
+  .modal-reserver-tag { font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px; color: rgba(255, 214, 0, 0.7); margin-bottom: 4px; }
+  .modal-reserver-texte { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 20px; color: var(--jaune); letter-spacing: 1px; }
+  .modal-reserver-fleche { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 28px; color: var(--jaune); }
+  .modal-note { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); font-style: italic; text-align: center; margin-bottom: 18px; }
+  .modal-conseils { border-top: 1.5px solid var(--noir); padding-top: 14px; }
+  .modal-conseils-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 16px; letter-spacing: 1px; margin-bottom: 10px; }
+  .modal-conseil { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); font-style: italic; line-height: 1.6; margin-bottom: 7px; padding-left: 18px; position: relative; }
+  .modal-conseil::before { content: "→"; position: absolute; left: 0; color: var(--noir); font-weight: 700; font-style: normal; }
+
+  /* ── CARTE MAP ── */
+  .carte-page { display: flex; flex-direction: column; height: calc(100vh - 56px); overflow: hidden; }
+  .carte-top {
+    padding: 10px 24px;
+    border-bottom: 2px solid var(--noir);
+    background: var(--jaune);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .carte-top-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 20px; letter-spacing: 1px; }
+  .carte-filtres { display: flex; gap: 6px; overflow-x: auto; }
+  .carte-filtres::-webkit-scrollbar { display: none; }
+  .carte-f {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    padding: 5px 10px;
+    border: 1.5px solid var(--noir);
+    background: transparent;
+    color: var(--noir);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.12s;
+  }
+  .carte-f:hover, .carte-f.actif { background: var(--noir); color: var(--jaune); font-weight: 700; }
+  .geo-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: var(--noir);
+    color: var(--jaune);
+    border: none;
+    padding: 8px 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .geo-btn:hover { background: #333; }
+  .geo-statut { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--noir); font-style: italic; white-space: nowrap; }
+  .carte-corps { display: flex; flex: 1; overflow: hidden; }
+  #carte-leaflet { flex: 1; z-index: 1; min-height: 300px; }
+  .carte-sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    border-left: 2px solid var(--noir);
+    overflow-y: auto;
+    background: var(--blanc);
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-haut { padding: 12px 14px; border-bottom: 2px solid var(--noir); background: var(--jaune); flex-shrink: 0; }
+  .sidebar-haut-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 16px; letter-spacing: 1px; }
+  .sidebar-haut-sub { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--noir); margin-top: 2px; }
+  .sidebar-liste { padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .sidebar-carte {
+    background: var(--blanc);
+    border: 1.5px solid var(--noir);
+    padding: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sidebar-carte:hover { background: var(--jaune); }
+  .sidebar-cat { font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px; }
+  .sidebar-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 15px; line-height: 1.05; margin-bottom: 3px; }
+  .sidebar-lieu { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); margin-bottom: 6px; }
+  .sidebar-pied { display: flex; justify-content: space-between; align-items: center; }
+  .sidebar-prix { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 14px; }
+  .sidebar-prix.gratuit { color: var(--vert); }
+  .sidebar-dist { font-family: 'Space Mono', monospace; font-size: 9px; background: var(--jaune); color: var(--noir); padding: 2px 5px; border: 1px solid var(--noir); }
+  .leaflet-popup-content-wrapper { border: 2px solid var(--noir) !important; border-radius: 0 !important; box-shadow: 3px 3px 0 var(--noir) !important; padding: 0 !important; }
+  .leaflet-popup-content { margin: 0 !important; padding: 12px !important; font-family: 'DM Sans', Arial, sans-serif !important; min-width: 160px; }
+  .leaflet-popup-tip-container { display: none !important; }
+  .pop-cat { font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 4px; }
+  .pop-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 16px; margin-bottom: 3px; }
+  .pop-lieu { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); margin-bottom: 6px; }
+  .pop-pied { display: flex; justify-content: space-between; border-top: 1px solid var(--noir); padding-top: 6px; }
+  .pop-prix { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 13px; }
+  .pop-prix.gratuit { color: var(--vert); }
+  .pop-dist { font-family: 'Space Mono', monospace; font-size: 9px; background: var(--jaune); color: var(--noir); padding: 2px 5px; border: 1px solid var(--noir); }
+
+  /* ── À PROPOS ── */
+  .apropos-haut {
+    padding: 48px 24px 40px;
+    border-bottom: 2px solid var(--noir);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+  }
+  .apropos-tag { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); margin-bottom: 12px; }
+  .apropos-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: clamp(36px, 6vw, 56px); line-height: 0.93; letter-spacing: 1px; margin-bottom: 6px; }
+  .apropos-texte { font-size: 13px; color: var(--muted); line-height: 1.8; font-style: italic; margin-bottom: 12px; }
+  .apropos-texte b { color: var(--noir); font-style: normal; }
+  .trois-blocs { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 2px solid var(--noir); border-bottom: 2px solid var(--noir); }
+  .bloc { padding: 24px; border-right: 2px solid var(--noir); }
+  .bloc:last-child { border-right: none; }
+  .bloc-barre { height: 4px; background: var(--jaune); margin-bottom: 16px; }
+  .bloc-num { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 42px; line-height: 1; margin-bottom: 7px; }
+  .bloc-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 17px; letter-spacing: 1px; margin-bottom: 7px; }
+  .bloc-texte { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); line-height: 1.65; font-style: italic; }
+  .fondatrice {
+    margin: 0 24px 24px;
+    background: var(--noir);
+    padding: 24px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+  .fondatrice-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--jaune);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', Impact, Arial, sans-serif;
+    font-size: 18px;
+    color: var(--noir);
+    flex-shrink: 0;
+  }
+  .fondatrice-nom { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 17px; letter-spacing: 1px; color: var(--jaune); margin-bottom: 3px; }
+  .fondatrice-role { font-family: 'Space Mono', monospace; font-size: 9px; color: rgba(255, 214, 0, 0.7); letter-spacing: 1px; margin-bottom: 7px; }
+  .fondatrice-quote { font-family: 'Space Mono', monospace; font-size: 11px; color: rgba(255, 255, 255, 0.7); font-style: italic; line-height: 1.65; }
+  .valeurs-section { padding: 24px; }
+  .valeurs-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 20px; letter-spacing: 1px; }
+  .valeurs-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-top: 14px; }
+  .valeur { padding: 14px; border-left: 4px solid var(--jaune); background: var(--gris); border-top: 1.5px solid var(--noir); border-right: 1.5px solid var(--noir); border-bottom: 1.5px solid var(--noir); }
+  .valeur-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 16px; letter-spacing: 1px; margin-bottom: 4px; }
+  .valeur-texte { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); line-height: 1.5; font-style: italic; }
+
+  /* ── FORMULAIRE ── */
+  .formulaire-page { padding: 36px 24px; max-width: 600px; margin: 0 auto; }
+  .form-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 44px; letter-spacing: 1px; margin-bottom: 6px; }
+  .form-titre span { background: var(--jaune); padding: 0 4px; border: 1px solid var(--noir); }
+  .form-sous-titre { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); font-style: italic; line-height: 1.7; margin-bottom: 24px; }
+  .form-groupe { margin-bottom: 16px; }
+  .form-label { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 1px; color: var(--noir); display: block; margin-bottom: 6px; }
+  .form-label em { font-style: normal; font-weight: 700; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    border: 1.5px solid var(--noir);
+    padding: 10px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--noir);
+    background: var(--blanc);
+    outline: none;
+    transition: background 0.15s;
+    appearance: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { background: var(--jaune); }
+  .form-textarea { min-height: 88px; resize: vertical; }
+  .form-rangee { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-prix-options { display: flex; gap: 7px; flex-wrap: wrap; }
+  .prix-option {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 7px 12px;
+    border: 1.5px solid var(--noir);
+    cursor: pointer;
+    color: var(--muted);
+    background: var(--blanc);
+    transition: all 0.12s;
+  }
+  .prix-option:hover { background: var(--gris); }
+  .prix-option.selectionne { background: var(--jaune); color: var(--noir); font-weight: 700; }
+  .form-soumettre {
+    width: 100%;
+    background: var(--noir);
+    color: var(--jaune);
+    font-family: 'Bebas Neue', Impact, Arial, sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    padding: 14px;
+    border: 2px solid var(--noir);
+    cursor: pointer;
+    margin-top: 6px;
+    transition: all 0.15s;
+  }
+  .form-soumettre:hover { background: #333; }
+  .form-succes { text-align: center; padding: 52px 24px; display: none; }
+  .form-succes-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 40px; letter-spacing: 1px; margin-bottom: 8px; }
+  .form-succes-titre span { background: var(--jaune); padding: 0 6px; }
+  .form-succes-texte { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); font-style: italic; }
+
+  /* ── NEWSLETTER ── */
+  .newsletter-page { padding: 52px 24px; text-align: center; max-width: 490px; margin: 0 auto; }
+  .nl-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: clamp(40px, 8vw, 64px); line-height: 0.93; letter-spacing: 1px; margin-bottom: 14px; }
+  .nl-desc { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); font-style: italic; line-height: 1.8; margin-bottom: 24px; }
+  .nl-formulaire { display: flex; max-width: 390px; margin: 0 auto 24px; }
+  .nl-input {
+    flex: 1;
+    border: 2px solid var(--noir);
+    border-right: none;
+    padding: 11px 13px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    outline: none;
+    background: var(--blanc);
+    color: var(--noir);
+  }
+  .nl-input:focus { background: var(--jaune); }
+  .nl-bouton {
+    background: var(--noir);
+    color: var(--jaune);
+    border: 2px solid var(--noir);
+    padding: 11px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .nl-bouton:hover { background: #333; }
+  .nl-ok { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 24px; letter-spacing: 1px; color: var(--vert); display: none; margin-bottom: 22px; }
+  .nl-avantages { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; text-align: left; }
+  .nl-avantage { background: var(--gris); border: 1.5px solid var(--noir); padding: 14px; }
+  .nl-avantage-titre { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 15px; letter-spacing: 1px; margin-bottom: 4px; }
+  .nl-avantage-texte { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); font-style: italic; line-height: 1.5; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 2px solid var(--noir);
+    padding: 18px 24px;
+    background: var(--jaune);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 32px;
+  }
+  .footer-logo { font-family: 'Bebas Neue', Impact, Arial, sans-serif; font-size: 20px; letter-spacing: 2px; color: var(--noir); }
+  .footer-copy { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--noir); letter-spacing: 1px; opacity: 0.6; }
+  .footer-reseaux { display: flex; gap: 8px; }
+  .footer-reseau {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--jaune);
+    background: var(--noir);
+    padding: 5px 12px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 1px;
+  }
+  .footer-reseau:hover { background: #333; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-stats { flex-direction: row; flex-wrap: wrap; }
+    .stat { flex: 1; min-width: 110px; }
+    .apropos-haut { grid-template-columns: 1fr; }
+    .trois-blocs { grid-template-columns: 1fr; }
+    .bloc { border-right: none; border-bottom: 2px solid var(--noir); }
+    .bloc:last-child { border-bottom: none; }
+    .carte-sidebar { display: none; }
+    .form-rangee { grid-template-columns: 1fr; }
+    .nl-avantages { grid-template-columns: 1fr; }
+    .modal-infos { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .grille-cartes { grid-template-columns: 1fr 1fr; }
+    .hero-stats { flex-direction: column; }
+    .stat { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── MODAL ── -->
+<div class="overlay" id="overlay" onclick="fermerModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-fermer" onclick="fermerModalBtn()">✕ FERMER</button>
+    <div class="modal-haut">
+      <div class="modal-badges">
+        <div class="modal-badge" id="modal-badge"></div>
+        <div class="modal-cat" id="modal-cat"></div>
+      </div>
+      <div class="modal-titre" id="modal-titre"></div>
+      <div class="modal-meta">
+        <div class="modal-meta-item">📍 <strong id="modal-lieu"></strong></div>
+        <div class="modal-meta-item">📅 <strong id="modal-date"></strong></div>
+        <div class="modal-meta-item">🚇 <strong id="modal-dist"></strong></div>
+      </div>
+    </div>
+    <div class="modal-corps">
+      <p class="modal-desc" id="modal-desc"></p>
+      <div class="modal-infos">
+        <div class="modal-info"><div class="modal-info-label">PRIX</div><div class="modal-info-val" id="modal-prix"></div></div>
+        <div class="modal-info"><div class="modal-info-label">DÉPARTEMENT</div><div class="modal-info-val" id="modal-dept"></div></div>
+        <div class="modal-info"><div class="modal-info-label">CATÉGORIE</div><div class="modal-info-val" id="modal-cat2" style="font-size:15px"></div></div>
+        <div class="modal-info"><div class="modal-info-label">DISTANCE</div><div class="modal-info-val" id="modal-dist2"></div></div>
+      </div>
+      <a class="modal-reserver" id="modal-lien" href="#" target="_blank" rel="noopener">
+        <div>
+          <div class="modal-reserver-tag">LIEN AFFILIÉ — RÉSERVATION DIRECTE</div>
+          <div class="modal-reserver-texte" id="modal-lien-texte"></div>
+        </div>
+        <div class="modal-reserver-fleche">→</div>
+      </a>
+      <div class="modal-note">🔗 Lien affilié — Broke In Spot touche une petite commission, sans surcoût pour toi</div>
+      <div class="modal-conseils">
+        <div class="modal-conseils-titre">Conseils Broke In Spot 💸</div>
+        <div class="modal-conseil" id="conseil-1"></div>
+        <div class="modal-conseil" id="conseil-2"></div>
+        <div class="modal-conseil" id="conseil-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<nav>
+  <button class="logo" onclick="aller('accueil')">BROKE IN SPOT</button>
+  <div class="nav-liens">
+    <button class="nav-lien actif" id="nav-accueil" onclick="aller('accueil')">Accueil</button>
+    <button class="nav-lien" id="nav-apropos" onclick="aller('apropos')">À propos</button>
+    <button class="nav-lien" id="nav-carte" onclick="aller('carte')">Carte</button>
+    <button class="nav-lien" id="nav-partage" onclick="aller('partage')">Partage ton spot</button>
+    <button class="nav-lien" id="nav-newsletter" onclick="aller('newsletter')">Newsletter</button>
+  </div>
+  <button class="nav-btn" onclick="aller('partage')">+ Partage ton spot</button>
+</nav>
+
+<!-- ══════ PAGE ACCUEIL ══════ -->
+<div class="page active" id="pg-accueil">
+
+  <div class="hero">
+    <div>
+      <div class="hero-tag"><div class="point-live"></div>BONS SPOTS EN DIRECT</div>
+      <div class="hero-titre">
+        <span class="sur-jaune">La culture</span><br>
+        proche de<br>
+        <span class="sur-noir">chez toi.</span>
+      </div>
+      <p class="hero-texte" style="margin-top:14px">
+        Fini traverser Paris pour vivre des trucs. <b>93, 94... tout l'IDF</b> — expos, concerts, ateliers à moins de 30 min. <b>Souvent gratuit.</b> Toujours accessible.
+      </p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">340+</div><div class="stat-label">BONS SPOTS</div></div>
+      <div class="stat"><div class="stat-num">78%</div><div class="stat-label">GRATUITS</div></div>
+      <div class="stat"><div class="stat-num">30 min</div><div class="stat-label">MAX DE TOI</div></div>
+    </div>
+  </div>
+
+  <div class="bande-cats">
+    <div class="cat-nom">EXPO</div><div class="cat-sep"></div>
+    <div class="cat-nom">MUSIQUE</div><div class="cat-sep"></div>
+    <div class="cat-nom">ATELIERS</div><div class="cat-sep"></div>
+    <div class="cat-nom">SPORT</div><div class="cat-sep"></div>
+    <div class="cat-nom">CINÉMA</div><div class="cat-sep"></div>
+    <div class="cat-nom">93 · 94 · IDF</div>
+  </div>
+
+  <div class="filtres">
+    <span class="filtre-label">FILTRER :</span>
+    <button class="filtre-btn actif" data-filtre="tous">Tout</button>
+    <button class="filtre-btn" data-filtre="gratuit">Gratuit</button>
+    <button class="filtre-btn" data-filtre="expo">Expo</button>
+    <button class="filtre-btn" data-filtre="musique">Musique</button>
+    <button class="filtre-btn" data-filtre="atelier">Atelier</button>
+    <button class="filtre-btn" data-filtre="sport">Sport</button>
+    <button class="filtre-btn" data-filtre="93">93</button>
+    <button class="filtre-btn" data-filtre="94">94</button>
+  </div>
+
+  <div class="section-cartes">
+    <div class="section-titre">
+      <h2>Ce week-end — <span style="color:var(--muted);font-family:'Space Mono',monospace;font-size:13px;font-style:italic">clique pour réserver</span></h2>
+      <span id="compteur-spots"></span>
+    </div>
+    <div class="grille-cartes" id="grille-cartes"></div>
+  </div>
+
+  <div class="bandeau">
+    <div class="bandeau-interieur">
+      <span class="bandeau-texte">EXPO GRATUITE ◆</span>
+      <span class="bandeau-texte">CONCERT LOCAL ◆</span>
+      <span class="bandeau-texte">ATELIER GRATUIT ◆</span>
+      <span class="bandeau-texte">CINÉMA 3€ ◆</span>
+      <span class="bandeau-texte">BATTLE DANSE ◆</span>
+      <span class="bandeau-texte">93, 94... TOUT L'IDF ◆</span>
+      <span class="bandeau-texte">EXPO GRATUITE ◆</span>
+      <span class="bandeau-texte">CONCERT LOCAL ◆</span>
+      <span class="bandeau-texte">ATELIER GRATUIT ◆</span>
+      <span class="bandeau-texte">CINÉMA 3€ ◆</span>
+      <span class="bandeau-texte">BATTLE DANSE ◆</span>
+      <span class="bandeau-texte">93, 94... TOUT L'IDF ◆</span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--noir)">
+    <div style="padding:28px 24px;border-right:2px solid var(--noir);background:var(--noir)">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:rgba(255,214,0,0.6);margin-bottom:10px">POURQUOI BROKE IN SPOT</div>
+      <div style="font-family:'Bebas Neue',Impact,Arial,sans-serif;font-size:24px;letter-spacing:1px;line-height:1;margin-bottom:9px;color:var(--jaune)">Banlieusarde. 1h de trajet. Budget serré.</div>
+      <div style="font-family:'Space Mono',monospace;font-size:11px;color:rgba(255,255,255,0.7);font-style:italic;line-height:1.65">Née du constat qu'on passe notre semaine dans les transports — et qu'on mérite de vivre des trucs près de chez nous. Gratuit ou presque.</div>
+    </div>
+    <div style="padding:28px 24px">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:10px">LA VISION</div>
+      <div style="font-family:'Bebas Neue',Impact,Arial,sans-serif;font-size:24px;letter-spacing:1px;line-height:1;margin-bottom:9px">Nos banlieues ont du talent. À quel coût ?</div>
+      <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);font-style:italic;line-height:1.65">78% des activités référencées sont gratuites. Le reste coûte moins de 5€. La culture n'est pas un luxe.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════ PAGE À PROPOS ══════ -->
+<div class="page" id="pg-apropos">
+  <div class="apropos-haut">
+    <div>
+      <div class="apropos-tag">L'HISTOIRE DU PROJET</div>
+      <div class="apropos-titre"><span class="sur-jaune">Banlieusarde.</span><br>Fauchée.<br>Curieuse.</div>
+    </div>
+    <div>
+      <p class="apropos-texte"><b>Broke In Spot, c'est mon histoire.</b> Banlieusarde de la région parisienne, je fais mes études à Paris. Plus d'une heure de transport aller-retour. Tous les jours.</p>
+      <p class="apropos-texte" style="margin-top:11px">Mais je veux vivre des trucs. Des expos gratuites, des concerts à 3€, des ateliers ouverts à tous. <b>Avec un budget serré.</b></p>
+      <p class="apropos-texte" style="margin-top:11px">Je vois énormément de bons plans partagés à Paris. Mais <b>qu'en est-il du reste de l'IDF ?</b> Nos banlieues ont du talent. Personne n'en parle. On le fait.</p>
+    </div>
+  </div>
+  <div class="trois-blocs">
+    <div class="bloc"><div class="bloc-barre"></div><div class="bloc-num">01</div><div class="bloc-titre">Le constat</div><div class="bloc-texte">Des millions de gens en IDF n'ont pas accès à la culture locale. Les bons plans existent — ils sont juste invisibles.</div></div>
+    <div class="bloc"><div class="bloc-barre"></div><div class="bloc-num">02</div><div class="bloc-titre">La réponse</div><div class="bloc-texte">On trouve, on teste, on partage. Chaque spot est vérifié. Priorité au gratuit et au moins de 5€.</div></div>
+    <div class="bloc"><div class="bloc-barre"></div><div class="bloc-num">03</div><div class="bloc-titre">La communauté</div><div class="bloc-texte">Broke In Spot c'est aussi toi. Chaque spot partagé enrichit le réseau. On construit ensemble.</div></div>
+  </div>
+  <div class="fondatrice" style="margin-top:24px">
+    <div class="fondatrice-avatar">BIS</div>
+    <div>
+      <div class="fondatrice-nom">La Fondatrice</div>
+      <div class="fondatrice-role">BANLIEUSARDE · ÉTUDIANTE · CURIEUSE</div>
+      <div class="fondatrice-quote">"J'ai arrêté d'attendre que quelqu'un crée ce qui me manquait. Les skills que j'ai chopés pendant mes études — je les mets au service d'un projet qui me ressemble."</div>
+    </div>
+  </div>
+  <div class="valeurs-section">
+    <div class="valeurs-titre">Nos valeurs</div>
+    <div class="valeurs-grille">
+      <div class="valeur"><div class="valeur-titre">Proximité</div><div class="valeur-texte">Moins de 30 min de chez toi. Pas de compromis.</div></div>
+      <div class="valeur"><div class="valeur-titre">Gratuité</div><div class="valeur-texte">78% des spots sont gratuits. La culture n'est pas un luxe.</div></div>
+      <div class="valeur"><div class="valeur-titre">Authenticité</div><div class="valeur-texte">On teste avant de recommander. Pas de copier-coller.</div></div>
+      <div class="valeur"><div class="valeur-titre">Territoire</div><div class="valeur-texte">93, 94... toute l'IDF. Chaque quartier mérite sa lumière.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ PAGE CARTE ══════ -->
+<div class="page" id="pg-carte">
+  <div class="carte-page">
+    <div class="carte-top">
+      <div>
+        <div class="carte-top-titre">📍 Carte des spots IDF</div>
+      </div>
+      <div class="carte-filtres">
+        <button class="carte-f actif" data-cf="tous">Tout</button>
+        <button class="carte-f" data-cf="gratuit">Gratuit</button>
+        <button class="carte-f" data-cf="expo">Expo</button>
+        <button class="carte-f" data-cf="musique">Musique</button>
+        <button class="carte-f" data-cf="sport">Sport</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="geo-statut" id="geo-statut">Clique pour te localiser</span>
+        <button class="geo-btn" id="geo-btn">📍 Me localiser</button>
+      </div>
+    </div>
+    <div class="carte-corps">
+      <div id="carte-leaflet"></div>
+      <div class="carte-sidebar">
+        <div class="sidebar-haut">
+          <div class="sidebar-haut-titre">Spots affichés</div>
+          <div class="sidebar-haut-sub" id="sidebar-compteur">9 spots</div>
+        </div>
+        <div class="sidebar-liste" id="sidebar-liste"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ PAGE PARTAGE ══════ -->
+<div class="page" id="pg-partage">
+  <div class="formulaire-page">
+    <div class="form-titre">Partage <span>ton spot</span></div>
+    <p class="form-sous-titre">T'as trouvé un spot gratuit ou pas cher près de chez toi ? Partage-le. Il apparaîtra sur la carte et la communauté te remerciera.</p>
+    <div id="form-contenu">
+      <div class="form-groupe">
+        <label class="form-label">Nom du lieu ou de l'événement <em>*</em></label>
+        <input class="form-input" placeholder="ex. Expo Photo au MJC de Montreuil" id="nom-spot">
+      </div>
+      <div class="form-rangee">
+        <div class="form-groupe">
+          <label class="form-label">Catégorie <em>*</em></label>
+          <select class="form-select">
+            <option value="">Choisir...</option>
+            <option>Expo / Musée</option>
+            <option>Musique</option>
+            <option>Atelier</option>
+            <option>Sport</option>
+            <option>Cinéma</option>
+          </select>
+        </div>
+        <div class="form-groupe">
+          <label class="form-label">Département <em>*</em></label>
+          <select class="form-select">
+            <option value="">Choisir...</option>
+            <option>93 — Seine-Saint-Denis</option>
+            <option>94 — Val-de-Marne</option>
+            <option>92 — Hauts-de-Seine</option>
+            <option>77 — Seine-et-Marne</option>
+            <option>78 — Yvelines</option>
+            <option>91 — Essonne</option>
+            <option>95 — Val-d'Oise</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-rangee">
+        <div class="form-groupe">
+          <label class="form-label">Ville <em>*</em></label>
+          <input class="form-input" placeholder="ex. Montreuil">
+        </div>
+        <div class="form-groupe">
+          <label class="form-label">Date ou période</label>
+          <input class="form-input" placeholder="ex. Jusqu'au 18 mai">
+        </div>
+      </div>
+      <div class="form-groupe">
+        <label class="form-label">Prix <em>*</em></label>
+        <div class="form-prix-options" id="options-prix">
+          <div class="prix-option">Gratuit</div>
+          <div class="prix-option">Moins de 5€</div>
+          <div class="prix-option">Moins de 10€</div>
+          <div class="prix-option">Plus de 10€</div>
+          <div class="prix-option">Entrée libre</div>
+        </div>
+      </div>
+      <div class="form-groupe">
+        <label class="form-label">Décris-le en 2 phrases</label>
+        <textarea class="form-textarea" placeholder="Pourquoi c'est cool ? Qu'est-ce qu'on y trouve ?"></textarea>
+      </div>
+      <div class="form-groupe">
+        <label class="form-label">Lien (site, Insta, Maps...)</label>
+        <input class="form-input" placeholder="https://...">
+      </div>
+      <button class="form-soumettre" id="btn-soumettre">PARTAGER MON SPOT →</button>
+    </div>
+    <div class="form-succes" id="form-succes">
+      <div class="form-succes-titre">Merci ! <span>Ton spot</span> est en route.</div>
+      <div class="form-succes-texte" style="margin-top:8px">On le vérifie et il apparaîtra sur la carte bientôt. 💸</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ PAGE NEWSLETTER ══════ -->
+<div class="page" id="pg-newsletter">
+  <div class="newsletter-page">
+    <div class="nl-titre">Les spots<br>du <span class="sur-noir">week-end</span>,<br>direct <span class="sur-jaune">chez toi.</span></div>
+    <p class="nl-desc">Chaque vendredi, les meilleurs spots gratuits ou pas chers — 93, 94... tout l'IDF. Testé sur place. Zéro spam.</p>
+    <div class="nl-formulaire">
+      <input class="nl-input" id="nl-email" placeholder="ton@email.com">
+      <button class="nl-bouton" id="nl-bouton">Je m'abonne →</button>
+    </div>
+    <div class="nl-ok" id="nl-ok">T'es dans la place. À vendredi ! ✊</div>
+    <div class="nl-avantages">
+      <div class="nl-avantage"><div class="nl-avantage-titre">Chaque vendredi</div><div class="nl-avantage-texte">La sélection curatée pour ta zone.</div></div>
+      <div class="nl-avantage"><div class="nl-avantage-titre">Testé sur place</div><div class="nl-avantage-texte">On y va avant de recommander.</div></div>
+      <div class="nl-avantage"><div class="nl-avantage-titre">78% gratuits</div><div class="nl-avantage-texte">Priorité aux spots accessibles.</div></div>
+      <div class="nl-avantage"><div class="nl-avantage-titre">Toute l'IDF</div><div class="nl-avantage-texte">93, 94... tout l'IDF. Pas que Paris.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ FOOTER ══════ -->
+<footer>
+  <div class="footer-logo">BROKE IN SPOT</div>
+  <div class="footer-copy">© 2025 — LA CULTURE GRATUITE POUR TOUS EN IDF</div>
+  <div class="footer-reseaux">
+    <button class="footer-reseau">INSTAGRAM</button>
+    <button class="footer-reseau">TIKTOK</button>
+  </div>
+</footer>
+
+<!-- ══════ JAVASCRIPT ══════ -->
+<script>
+
+  // ── DONNÉES ──
+  var SPOTS = [
+    {
+      titre: "Expo Photo Regards de Banlieue",
+      cat: "EXPO", types: ["expo","93"], prix: "GRATUIT", gratuit: true,
+      lieu: "Saint-Denis · 93", dist: "12 min", badge: "gratuit",
+      lat: 48.9362, lng: 2.3574, date: "Jusqu'au 18 mai", dept: "93",
+      desc: "Une exposition photographique immersive qui donne à voir la vie quotidienne de la banlieue. Des portraits puissants, des instants de vie sublimés. Entrée totalement gratuite.",
+      conseils: ["Gratuit le dimanche matin, moins de monde", "À combiner avec une balade le long du canal", "Ligne 13 — Saint-Denis Porte de Paris"],
+      lien: "https://www.tourisme93.com", lienTexte: "Voir sur tourisme93.com"
+    },
+    {
+      titre: "Nuit Jazz en Plein Air",
+      cat: "MUSIQUE", types: ["musique","93"], prix: "5€", gratuit: false,
+      lieu: "Montreuil · 93", dist: "8 min", badge: "trending",
+      lat: 48.8638, lng: 2.4483, date: "Sam. 10 mai · 20h", dept: "93",
+      desc: "Une soirée jazz en extérieur dans les jardins de Montreuil. Trois groupes locaux sur scène. Apporte ta couverture et ton pique-nique — 5€ seulement.",
+      conseils: ["Amène un plaid, les soirées de mai sont fraîches", "5€ sur place, pas besoin de réserver", "RER A Vincennes puis bus"],
+      lien: "https://www.billetweb.fr", lienTexte: "Réserver ma place — 5€"
+    },
+    {
+      titre: "Atelier Sérigraphie Débutants",
+      cat: "ATELIER", types: ["atelier","93"], prix: "GRATUIT", gratuit: true,
+      lieu: "Aubervilliers · 93", dist: "15 min", badge: "nouveau",
+      lat: 48.9175, lng: 2.3833, date: "Dim. 11 mai · 14h", dept: "93",
+      desc: "Initiation sérigraphie en 3h. Matériel fourni, niveau zéro accepté. Tu repartiras avec ta première création. Gratuit, ouvert à tous.",
+      conseils: ["Inscription obligatoire — 12 places max", "Vêtements que tu peux tâcher", "Ligne 12 — Quatre Chemins"],
+      lien: "https://www.helloasso.com", lienTexte: "S'inscrire gratuitement"
+    },
+    {
+      titre: "Battle Breakdance #4",
+      cat: "SPORT", types: ["sport","94"], prix: "GRATUIT", gratuit: true,
+      lieu: "Créteil · 94", dist: "22 min", badge: "trending",
+      lat: 48.7796, lng: 2.4559, date: "Sam. 10 mai · 15h", dept: "94",
+      desc: "4ème édition du battle breakdance de Créteil. Les meilleurs crews de toute l'IDF. Format 1v1 et 2v2. Ambiance incroyable — entrée gratuite.",
+      conseils: ["Arrive avant 14h30 pour une bonne place", "Battle démarre à 15h pile", "Métro ligne 8 — Créteil-L'Échat"],
+      lien: "https://www.shotgun.live", lienTexte: "Voir l'événement sur Shotgun"
+    },
+    {
+      titre: "Ciné Court-métrages Africains",
+      cat: "CINÉMA", types: ["93"], prix: "3€", gratuit: false,
+      lieu: "Bobigny · 93", dist: "18 min", badge: null,
+      lat: 48.9097, lng: 2.4399, date: "Ven. 9 mai · 19h30", dept: "93",
+      desc: "Courts-métrages de toute l'Afrique francophone. Histoires intimes et engagées. Séance unique à 3€ + débat avec les réalisateurs.",
+      conseils: ["Séance unique — réserver conseillé", "Débat après la projection", "Métro ligne 5 — Pablo Picasso"],
+      lien: "https://www.allocine.fr", lienTexte: "Voir les séances — 3€"
+    },
+    {
+      titre: "Balade Street Art Guidée",
+      cat: "EXPO", types: ["expo","94"], prix: "GRATUIT", gratuit: true,
+      lieu: "Ivry-sur-Seine · 94", dist: "25 min", badge: "gratuit",
+      lat: 48.8150, lng: 2.3847, date: "Dim. 11 mai · 11h", dept: "94",
+      desc: "Ivry est la capitale du street art en IDF. Balade guidée de 2h pour découvrir les oeuvres majeures. Musée à ciel ouvert, totalement gratuit.",
+      conseils: ["Balade de 2h, 5km à pied", "Sneakers recommandées", "Métro ligne 7 — Ivry-sur-Seine"],
+      lien: "https://www.tourisme-valdemarne.com", lienTexte: "Infos sur tourisme-valdemarne.com"
+    },
+    {
+      titre: "MAC VAL — Nouvelle Saison",
+      cat: "EXPO", types: ["expo","94"], prix: "GRATUIT -26ans", gratuit: true,
+      lieu: "Vitry-sur-Seine · 94", dist: "28 min", badge: "nouveau",
+      lat: 48.7874, lng: 2.3929, date: "Ouvert maintenant", dept: "94",
+      desc: "Le MAC VAL, musée d'art contemporain du Val-de-Marne. Gratuit pour les moins de 26 ans. Un incontournable absolu en IDF.",
+      conseils: ["Gratuit -26ans sur justificatif", "Café-restaurant sur place", "RER C — Vitry-sur-Seine, 10 min à pied"],
+      lien: "https://www.macval.fr", lienTexte: "Réserver ta visite sur macval.fr"
+    },
+    {
+      titre: "Open Mic Spoken Word",
+      cat: "MUSIQUE", types: ["musique","93"], prix: "2€", gratuit: false,
+      lieu: "Pantin · 93", dist: "10 min", badge: "nouveau",
+      lat: 48.8952, lng: 2.4062, date: "Jeu. 8 mai · 20h", dept: "93",
+      desc: "Scène ouverte dédiée au spoken word, à la poésie orale, au slam. Chaque jeudi soir. 2€ l'entrée, tout le monde peut participer ou écouter.",
+      conseils: ["Tu peux monter sur scène à l'entrée", "2€ sur place, pas de billetterie", "RER E — Pantin, 8 min à pied"],
+      lien: "https://www.facebook.com/events", lienTexte: "Voir la page de l'événement"
+    },
+    {
+      titre: "Cours de Boxe Associatif",
+      cat: "SPORT", types: ["sport","94"], prix: "GRATUIT", gratuit: true,
+      lieu: "Vincennes · 94", dist: "20 min", badge: "gratuit",
+      lat: 48.8479, lng: 2.4392, date: "Mar. & Jeu. · 19h", dept: "94",
+      desc: "Club de boxe associatif avec cours gratuits d'initiation. Coachs diplômés, toutes morphologies. Première séance sans engagement.",
+      conseils: ["Première séance gratuite", "Amène tenue de sport et eau", "Métro ligne 1 — Château de Vincennes"],
+      lien: "https://www.helloasso.com", lienTexte: "Contacter le club sur HelloAsso"
+    }
+  ];
+
+  var filtreActif = "tous";
+  var filtreCarte = "tous";
+  var carteInit = false;
+  var carteL = null;
+  var markers = [];
+  var markerUser = null;
+
+  // ── NAVIGATION ──
+  function aller(page) {
+    var pages = document.querySelectorAll(".page");
+    for (var i = 0; i < pages.length; i++) pages[i].classList.remove("active");
+
+    var liens = document.querySelectorAll(".nav-lien");
+    for (var i = 0; i < liens.length; i++) liens[i].classList.remove("actif");
+
+    document.getElementById("pg-" + page).classList.add("active");
+    var lien = document.getElementById("nav-" + page);
+    if (lien) lien.classList.add("actif");
+
+    window.scrollTo(0, 0);
+
+    if (page === "carte") {
+      setTimeout(function() {
+        initCarte();
+        if (carteL) carteL.invalidateSize();
+      }, 100);
+    }
+  }
+
+  // ── CARTES ACTIVITÉS ──
+  function afficherCartes() {
+    var spots = filtrerSpots(filtreActif);
+    var compteur = document.getElementById("compteur-spots");
+    if (compteur) compteur.textContent = spots.length + " spot" + (spots.length > 1 ? "s" : "");
+
+    var html = "";
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      var idx = SPOTS.indexOf(s);
+      var badgeHtml = "";
+      if (s.badge === "gratuit") badgeHtml = '<div class="badge badge-gratuit">GRATUIT</div>';
+      else if (s.badge === "nouveau") badgeHtml = '<div class="badge badge-nouveau">NOUVEAU</div>';
+      else if (s.badge === "trending") badgeHtml = '<div class="badge badge-trend">TRENDING</div>';
+
+      html += '<div class="carte" onclick="ouvrirModal(' + idx + ')">';
+      html += badgeHtml;
+      html += '<div class="carte-cat">' + s.cat + '</div>';
+      html += '<div class="carte-titre">' + s.titre + '</div>';
+      html += '<div class="carte-lieu">📍 ' + s.lieu + '</div>';
+      html += '<div class="carte-pied">';
+      html += '<div class="carte-prix' + (s.gratuit ? ' gratuit' : '') + '">' + s.prix + '</div>';
+      html += '<div class="carte-distance">🚇 ' + s.dist + '</div>';
+      html += '</div>';
+      html += '<div class="carte-cta">VOIR + RÉSERVER →</div>';
+      html += '</div>';
+    }
+    document.getElementById("grille-cartes").innerHTML = html;
+  }
+
+  function filtrerSpots(filtre) {
+    if (filtre === "tous") return SPOTS;
+    if (filtre === "gratuit") return SPOTS.filter(function(s) { return s.gratuit; });
+    return SPOTS.filter(function(s) { return s.types.indexOf(filtre) !== -1; });
+  }
+
+  // Filtres accueil
+  document.querySelector(".filtres").addEventListener("click", function(e) {
+    var btn = e.target.closest(".filtre-btn");
+    if (!btn) return;
+    document.querySelectorAll(".filtre-btn").forEach(function(b) { b.classList.remove("actif"); });
+    btn.classList.add("actif");
+    filtreActif = btn.getAttribute("data-filtre");
+    afficherCartes();
+  });
+
+  // ── MODAL ──
+  function ouvrirModal(idx) {
+    var s = SPOTS[idx];
+    var mb = document.getElementById("modal-badge");
+
+    if (s.badge === "gratuit") { mb.style.display = "block"; mb.style.background = "#00A550"; mb.style.color = "#fff"; mb.textContent = "GRATUIT"; }
+    else if (s.badge === "nouveau") { mb.style.display = "block"; mb.style.background = "#FFD600"; mb.style.color = "#111"; mb.textContent = "NOUVEAU"; }
+    else if (s.badge === "trending") { mb.style.display = "block"; mb.style.background = "#111"; mb.style.color = "#FFD600"; mb.textContent = "TRENDING"; }
+    else { mb.style.display = "none"; }
+
+    document.getElementById("modal-cat").textContent = s.cat;
+    document.getElementById("modal-titre").textContent = s.titre;
+    document.getElementById("modal-lieu").textContent = s.lieu;
+    document.getElementById("modal-date").textContent = s.date;
+    document.getElementById("modal-dist").textContent = s.dist + " de chez toi";
+    document.getElementById("modal-desc").textContent = s.desc;
+
+    var prixEl = document.getElementById("modal-prix");
+    prixEl.textContent = s.prix;
+    prixEl.className = "modal-info-val" + (s.gratuit ? " gratuit" : "");
+
+    document.getElementById("modal-dept").textContent = "Dépt. " + s.dept;
+    document.getElementById("modal-cat2").textContent = s.cat;
+    document.getElementById("modal-dist2").textContent = s.dist;
+    document.getElementById("modal-lien").href = s.lien;
+    document.getElementById("modal-lien-texte").textContent = s.lienTexte;
+
+    for (var i = 0; i < 3; i++) {
+      var el = document.getElementById("conseil-" + (i + 1));
+      if (el) el.textContent = s.conseils[i] || "";
+    }
+
+    document.getElementById("overlay").classList.add("ouvert");
+    document.body.style.overflow = "hidden";
+  }
+
+  function fermerModal(e) {
+    if (e.target === document.getElementById("overlay")) fermerModalBtn();
+  }
+
+  function fermerModalBtn() {
+    document.getElementById("overlay").classList.remove("ouvert");
+    document.body.style.overflow = "";
+  }
+
+  // ── CARTE LEAFLET ──
+  function initCarte() {
+    if (carteInit) return;
+    carteInit = true;
+    carteL = L.map("carte-leaflet").setView([48.87, 2.42], 11);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap",
+      maxZoom: 19
+    }).addTo(carteL);
+    afficherMarkers();
+  }
+
+  function creerIcone(gratuit) {
+    var couleur = gratuit ? "#00A550" : "#111111";
+    return L.divIcon({
+      className: "",
+      html: '<div style="width:16px;height:16px;border-radius:50%;background:' + couleur + ';border:2.5px solid #111;box-shadow:2px 2px 0 #FFD600"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+      popupAnchor: [0, -10]
+    });
+  }
+
+  function afficherMarkers() {
+    if (!carteL) return;
+    for (var i = 0; i < markers.length; i++) markers[i].remove();
+    markers = [];
+
+    var spots = filtrerSpots(filtreCarte);
+    var sbCompteur = document.getElementById("sidebar-compteur");
+    if (sbCompteur) sbCompteur.textContent = spots.length + " spot" + (spots.length > 1 ? "s" : "");
+
+    var sbHtml = "";
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      var idx = SPOTS.indexOf(s);
+      sbHtml += '<div class="sidebar-carte" onclick="ouvrirModal(' + idx + ')">';
+      sbHtml += '<div class="sidebar-cat">' + s.cat + '</div>';
+      sbHtml += '<div class="sidebar-titre">' + s.titre + '</div>';
+      sbHtml += '<div class="sidebar-lieu">📍 ' + s.lieu + '</div>';
+      sbHtml += '<div class="sidebar-pied">';
+      sbHtml += '<div class="sidebar-prix' + (s.gratuit ? ' gratuit' : '') + '">' + s.prix + '</div>';
+      sbHtml += '<div class="sidebar-dist">🚇 ' + s.dist + '</div>';
+      sbHtml += '</div></div>';
+
+      var popup = '<div class="pop-cat">' + s.cat + '</div>';
+      popup += '<div class="pop-titre">' + s.titre + '</div>';
+      popup += '<div class="pop-lieu">📍 ' + s.lieu + '</div>';
+      popup += '<div class="pop-pied">';
+      popup += '<div class="pop-prix' + (s.gratuit ? ' gratuit' : '') + '">' + s.prix + '</div>';
+      popup += '<div class="pop-dist">🚇 ' + s.dist + '</div>';
+      popup += '</div>';
+
+      var m = L.marker([s.lat, s.lng], { icon: creerIcone(s.gratuit) })
+        .addTo(carteL)
+        .bindPopup(popup);
+      markers.push(m);
+    }
+
+    var sb = document.getElementById("sidebar-liste");
+    if (sb) sb.innerHTML = sbHtml;
+  }
+
+  // Filtres carte
+  document.querySelector(".carte-filtres").addEventListener("click", function(e) {
+    var btn = e.target.closest(".carte-f");
+    if (!btn) return;
+    document.querySelectorAll(".carte-f").forEach(function(b) { b.classList.remove("actif"); });
+    btn.classList.add("actif");
+    filtreCarte = btn.getAttribute("data-cf");
+    afficherMarkers();
+  });
+
+  // Géolocalisation
+  document.getElementById("geo-btn").addEventListener("click", function() {
+    var statut = document.getElementById("geo-statut");
+    if (!navigator.geolocation) { statut.textContent = "Non supporté"; return; }
+    statut.textContent = "Localisation...";
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        var lat = pos.coords.latitude;
+        var lng = pos.coords.longitude;
+        if (markerUser) markerUser.remove();
+        markerUser = L.marker([lat, lng], {
+          icon: L.divIcon({
+            className: "",
+            html: '<div style="width:20px;height:20px;border-radius:50%;background:#FFD600;border:3px solid #111;box-shadow:2px 2px 0 #111"></div>',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+          })
+        }).addTo(carteL).bindPopup("<b style='font-family:monospace;font-size:11px'>📍 Tu es ici</b>").openPopup();
+        carteL.setView([lat, lng], 13, { animate: true });
+        L.circle([lat, lng], { radius: 3000, color: "#FFD600", fillColor: "#FFD600", fillOpacity: 0.12, weight: 2, dashArray: "5,5" }).addTo(carteL);
+        statut.textContent = "✓ Localisé !";
+      },
+      function() { statut.textContent = "Accès refusé"; }
+    );
+  });
+
+  // ── FORMULAIRE ──
+  document.getElementById("options-prix").addEventListener("click", function(e) {
+    var opt = e.target.closest(".prix-option");
+    if (!opt) return;
+    document.querySelectorAll(".prix-option").forEach(function(o) { o.classList.remove("selectionne"); });
+    opt.classList.add("selectionne");
+  });
+
+  document.getElementById("btn-soumettre").addEventListener("click", function() {
+    var nom = document.getElementById("nom-spot").value.trim();
+    if (!nom) { alert("Remplis le nom du spot !"); return; }
+    document.getElementById("form-contenu").style.display = "none";
+    document.getElementById("form-succes").style.display = "block";
+  });
+
+  // ── NEWSLETTER ──
+  document.getElementById("nl-bouton").addEventListener("click", function() {
+    var email = document.getElementById("nl-email").value.trim();
+    if (!email) return;
+    document.getElementById("nl-formulaire").style.display = "none";
+    document.getElementById("nl-ok").style.display = "block";
+  });
+
+  // ── CLAVIER ──
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") fermerModalBtn();
+  });
+
+  // ── INIT ──
+  afficherCartes();
+
+</script>
+</body>
+</html>
